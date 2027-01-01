@@ -8,14 +8,16 @@
 <!--
   누리캐스트 TV 화면 (구글 캐스트 Custom Receiver).
   폰에서 TV로 보내면 TV가 이 페이지를 열어 영상을 튼다. 진행바와 제목은 그리지 않는다.
-  컴퓨터에서 모양 보기: 주소 끝에 ?demo=wait, ?demo=load, ?demo=error (&lang=en 을 붙이면 영어)
+  컴퓨터에서 모양 보기: 주소 끝에 ?demo=wait, ?demo=load, ?demo=error, ?demo=code (숫자 화면, &code=4827&phone=갤럭시 S21), ?demo=done (&lang=en 을 붙이면 영어)
+  TV 등록: 처음 쓰는 폰이 숫자 4자리를 적어야 등록된다. 숫자는 이 페이지가 만들고 이 페이지가 맞는지 본다(폰에는 숫자를 보내지 않는다).
+  영상이 나오는 동안에는 숫자를 보이지 않고 영상도 끊지 않는다. 영상이 5분 동안 없으면 이 페이지는 스스로 꺼진다.
 -->
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Noto Sans KR","Noto Sans CJK KR","Noto Sans",Roboto,sans-serif}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .cover{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;background:radial-gradient(70% 110% at 100% 0%,#3d640b 0%,rgba(61,100,11,0) 62%),radial-gradient(60% 100% at 0% 100%,#2f4f09 0%,rgba(47,79,9,0) 60%),#070a08}
-body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="error"] #error{opacity:1;visibility:visible;transition:none}
+body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="error"] #error,body[data-screen="code"] #code,body[data-screen="done"] #done{opacity:1;visibility:visible;transition:none}
 .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .brand{display:flex;align-items:center;gap:1.4vw}
 .brand svg{width:17vw;height:17vw}
@@ -30,6 +32,16 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
 .name h1{margin:.3vw 0 0;font-size:7.6vw;line-height:1.25;font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all}
 .bar{margin-top:3vw;height:.8vw;border-radius:.4vw;overflow:hidden;background:rgba(255,255,255,.16)}
 .bar span{display:block;width:30%;height:100%;border-radius:.4vw;background:#a8e831;animation:slide 1.6s ease-in-out infinite}
+.digits{display:flex;gap:2.1vw;margin-top:2.6vw}
+.digits b{display:flex;align-items:center;justify-content:center;width:12.9vw;height:16.2vw;border-radius:1.6vw;font-size:11.5vw;line-height:1;font-weight:800;background:linear-gradient(#1f261d,#161b14);box-shadow:0 .8vw 1.6vw rgba(0,0,0,.5)}
+#code .head{margin-top:0;font-size:4.4vw}
+#code .sub{margin-top:0;font-size:2.7vw}
+#code .sub.first{margin-top:3.6vw}
+html[lang=en] #code .head{font-size:3.7vw}
+html[lang=en] #code .sub{font-size:2.1vw}
+#done svg.ok{width:12.7vw;height:12.7vw}
+#done .head{margin-top:3vw;font-size:5.6vw;font-weight:800}
+#done .sub{margin-top:.8vw;font-size:2.9vw}
 .w1{animation:wave 1.8s ease-in-out infinite}
 .w2{animation:wave 1.8s .3s ease-in-out infinite}
 @keyframes wave{0%,100%{opacity:1}50%{opacity:.25}}
@@ -67,14 +79,33 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
   <div class="sub" data-t="errorSub"></div>
 </div>
 
+<div id="code" class="cover mid">
+  <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
+  <div class="head" data-t="codeHead"></div>
+  <div class="digits" id="digits"><b></b><b></b><b></b><b></b></div>
+  <div class="sub first" id="codeWho"></div>
+  <div class="sub" data-t="codeLeave"></div>
+</div>
+
+<div id="done" class="cover mid">
+  <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
+  <svg class="ok" viewBox="0 0 100 100" fill="none" stroke="#a8e831" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="44" stroke-width="8"/><path d="M29 52 L44 67 L72 35" stroke-width="9"/></svg>
+  <div class="head" data-t="doneHead"></div>
+  <div class="sub" data-t="doneSub"></div>
+</div>
+
 <script>
 (function () {
   'use strict';
   var TEXT = {
     ko: { waitHead: '연결됐어요', waitSub: '폰에서 영상을 보내면 여기에 나와요', loadSub: '곧 나올 영상', noName: '잠시만요',
-          errorHead: '영상을 받지 못했어요', errorSub: '폰에서 다시 보내 주세요' },
+          errorHead: '영상을 받지 못했어요', errorSub: '폰에서 다시 보내 주세요',
+          codeHead: '폰에 이 숫자를 적어 주세요', codeWho: '{phone}이 이 TV에 영상을 틀려고 해요', codeWhoNoName: '어떤 폰이 이 TV에 영상을 틀려고 해요',
+          codeLeave: '모르는 폰이면 그냥 두세요. 1분 뒤에 꺼져요', doneHead: 'TV를 등록했어요', doneSub: '이제 이 폰은 바로 보낼 수 있어요' },
     en: { waitHead: 'Connected', waitSub: 'Your video will show here', loadSub: 'Coming up', noName: 'One moment',
-          errorHead: 'Could not get the video', errorSub: 'Please send it again from your phone' }
+          errorHead: 'Could not get the video', errorSub: 'Please send it again from your phone',
+          codeHead: 'Enter this number on your phone', codeWho: '{phone} wants to play a video on this TV', codeWhoNoName: 'A phone wants to play a video on this TV',
+          codeLeave: 'If you do not know this phone, just leave it. This screen turns off in 1 minute', doneHead: 'TV registered', doneSub: 'This phone can now send videos right away' }
   };
   var query = new URLSearchParams(location.search);
   var lang = (query.get('lang') || navigator.language || 'en').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
@@ -88,7 +119,18 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
 
   // ── 컴퓨터에서 모양만 보기 ──
   var demo = query.get('demo');
-  if (demo) { if (demo === 'load') showLoading(query.get('name') || '환영 문구'); else show(demo); return; }
+  function showCode(code, phone) {
+    var boxes = document.querySelectorAll('#digits b');
+    for (var i = 0; i < boxes.length; i++) boxes[i].textContent = code.charAt(i);
+    document.getElementById('codeWho').textContent = phone ? t.codeWho.replace('{phone}', phone) : t.codeWhoNoName;
+    show('code');
+  }
+  if (demo) {
+    if (demo === 'load') showLoading(query.get('name') || '환영 문구');
+    else if (demo === 'code') showCode(query.get('code') || '4827', query.get('phone') || '');
+    else show(demo);
+    return;
+  }
 
   // ── 영상 화면 ──
   // 실제로 그림이 나오기 시작하면 덮은 화면을 걷는다.
@@ -117,6 +159,7 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
       var media = req.media || (item && item.media) || {};
       var custom = media.customData || (item && item.customData) || req.customData || {};
       var meta = media.metadata || {};
+      endReg(false); clearTimeout(idleTimer);       // 영상이 오면 등록 화면은 치운다
       showLoading(custom.name || meta.title || '');
       return req;
     });
@@ -151,7 +194,78 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
       if (e.endedReason === cast.framework.events.EndedReason.STOPPED) show('wait');
     });
 
+    // ── TV 등록 (처음 쓰는 폰이 숫자 4자리를 적는다) ──
+    // 숫자는 이 페이지가 만들고 이 페이지가 맞는지 본다. 폰에는 숫자를 보내지 않고, 폰은 맞았다/틀렸다는 답만 받는다.
+    // 영상이 나오는 동안에는 숫자를 보이지 않고(영상이 끊기면 안 된다) 폰에는 "쓰는 중"이라고만 알린다.
+    // 1분 동안 안 적거나, 폰이 취소하거나 연결이 끊기면 숫자를 지우고 (영상이 없으면) 이 페이지를 끈다.
+    // 3번 틀리면 새 숫자, 새 숫자로 3번 더 틀리면 끝낸다.
+    var NS = 'urn:x-cast:com.dalinsoft.nuricast';
+    var REG_MS = 60000, IDLE_MS = 5 * 60000;
+    var reg = null, regTimer = 0, idleTimer = 0;
+    function tell(senderId, obj) { try { context.sendCustomMessage(NS, senderId, obj); } catch (e) { console.log('tell ' + e); } }
+    function videoOn() {
+      var scr = document.body.getAttribute('data-screen');
+      return player.getPlayerState() !== cast.framework.messages.PlayerState.IDLE || scr === 'load' || scr === 'play';
+    }
+    function newCode() { var a = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(a); return ('000' + (a[0] % 10000)).slice(-4); }
+    function endReg(back) {
+      clearTimeout(regTimer); regTimer = 0;
+      var was = reg; reg = null;
+      if (was && back !== false && document.body.getAttribute('data-screen') === 'code') show('wait');
+      return was;
+    }
+    function stopIfIdle() { if (!videoOn()) { try { context.stop(); } catch (e) { console.log('stop ' + e); } } }
+    function armReg() {
+      clearTimeout(regTimer);
+      regTimer = setTimeout(function () { var w = endReg(); if (w) { tell(w.sender, { t: 'timeout' }); setTimeout(stopIfIdle, 600); } }, REG_MS);
+    }
+    function remember(phone) {
+      try {
+        var list = JSON.parse(localStorage.getItem('phones') || '[]');
+        if (list.indexOf(phone) < 0) list.push(phone);
+        localStorage.setItem('phones', JSON.stringify(list.slice(-50)));
+      } catch (e) { /* 기억은 덤이다: 못 적어도 보내는 것은 막지 않는다 */ }
+    }
+    context.addCustomMessageListener(NS, function (ev) {
+      var m = ev.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
+      if (!m) return;
+      var who = ev.senderId;
+      if (m.t === 'start') {
+        if (videoOn()) { tell(who, { t: 'busy' }); return; }
+        endReg(false);
+        reg = { sender: who, phone: String(m.phone || '').slice(0, 40), code: newCode(), wrong: 0, round: 0 };
+        showCode(reg.code, reg.phone); armReg(); tell(who, { t: 'shown' });
+      } else if (m.t === 'try') {
+        if (!reg || reg.sender !== who) return;
+        if (String(m.code) === reg.code) {
+          var phone = reg.phone; endReg(false);
+          remember(phone); show('done'); tell(who, { t: 'ok' });
+          setTimeout(function () { if (document.body.getAttribute('data-screen') === 'done') show('wait'); }, 3500);
+          return;
+        }
+        reg.wrong++;
+        if (reg.wrong < 3) { tell(who, { t: 'wrong', left: 3 - reg.wrong }); return; }
+        if (reg.round === 0) { reg.round = 1; reg.wrong = 0; reg.code = newCode(); showCode(reg.code, reg.phone); armReg(); tell(who, { t: 'newcode' }); return; }
+        var w = endReg(); tell(w.sender, { t: 'fail' }); setTimeout(stopIfIdle, 600);
+      } else if (m.t === 'cancel') {
+        if (reg && reg.sender === who) { endReg(); setTimeout(stopIfIdle, 300); }
+      }
+    });
+    context.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, function (ev) {
+      if (reg && reg.sender === ev.senderId) { endReg(); setTimeout(stopIfIdle, 300); }
+    });
+    // 영상이 5분 동안 없으면 이 페이지는 스스로 꺼진다(영상이 나오는 동안에는 절대 끄지 않는다).
+    function armIdle() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { if (videoOn()) armIdle(); else stopIfIdle(); }, IDLE_MS);
+    }
+    video.addEventListener('playing', function () { clearTimeout(idleTimer); });
+    ['wait', 'error'].forEach(function (name) { new MutationObserver(function () { if (document.body.getAttribute('data-screen') === name) armIdle(); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); });
+    armIdle();
+
     var options = new cast.framework.CastReceiverOptions();
+    options.customNamespaces = {};
+    options.customNamespaces[NS] = cast.framework.system.MessageType.JSON;
     options.skipPlayersLoad = true;      // mp4 만 틀므로 다른 재생기는 받지 않는다 (더 빨리 뜬다)
     options.statusText = 'NuriCast';
     options.versionCode = 1;

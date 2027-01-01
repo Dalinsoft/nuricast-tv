@@ -110,15 +110,18 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
     var E = cast.framework.events.EventType;
 
     var DBG = [];
+    var activeOwner = '';   // 지금 TV 에 올라가 있는 영상의 이름표(비었으면 누구나 새 영상을 보낼 수 있다)
     player.setMessageInterceptor(M.MessageType.LOAD, function (req) {
       var q = req.queueData;
       var item = q && q.items && q.items[q.startIndex || 0];
       // 같은 영상을 미리 또 받아 가지 않게 한다 (폰이 가게를 나가도 계속 나와야 한다)
       if (q && q.items) q.items.forEach(function (i) { i.preloadTime = 0; });
       var media = req.media || (item && item.media) || {};
-      var cur = ownerNow();
-      DBG.push('cur=' + cur + ' new=' + ownerOf(media.contentId) + ' st=' + player.getPlayerState()); context.setApplicationState(DBG.slice(-4).join(' | '));
-      if (cur && ownerOf(media.contentId) !== cur) return null;   // 다른 폰이 보낸 영상이 나오는 중이면 새로 받지 않는다
+      // 구글 라이브러리는 이 함수를 부르기 전에 재생기를 이미 비워 두므로 "지금 나오는 영상"을 직접 기억해 둔 것(activeOwner)으로 본다.
+      var mine = ownerOf(media.contentId);
+      DBG.push('active=' + activeOwner + ' new=' + mine); context.setApplicationState(DBG.slice(-4).join(' | '));
+      if (activeOwner && mine !== activeOwner) return null;   // 다른 폰이 보낸 영상이 나오는 중이면 새로 받지 않는다
+      activeOwner = mine;
       var custom = media.customData || (item && item.customData) || req.customData || {};
       var meta = media.metadata || {};
       showLoading(custom.name || meta.title || '');
@@ -149,7 +152,11 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
     // 카드에 멈춤·넘기기·되감기 버튼이 안 보이게 한다(허용하는 명령을 0으로). 우리 앱은 이름표를 붙여서 보내므로 그대로 된다.
     try { player.setSupportedMediaCommands(0, true); } catch (e) { console.log('commands ' + e); }
 
-    player.addEventListener(E.ERROR, function () { show('error'); });
+    player.addEventListener(E.ERROR, function () { activeOwner = ''; show('error'); });
+    player.addEventListener(E.MEDIA_STATUS, function (e) {
+      var st = e && e.mediaStatus;
+      if (st && st.playerState === M.PlayerState.IDLE && st.idleReason && st.idleReason !== M.IdleReason.INTERRUPTED) activeOwner = '';
+    });
     player.addEventListener(E.MEDIA_FINISHED, function (e) {
       if (e.endedReason === cast.framework.events.EndedReason.STOPPED) show('wait');
     });

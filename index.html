@@ -109,19 +109,12 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
     var M = cast.framework.messages;
     var E = cast.framework.events.EventType;
 
-    var DBG = [];
-    var activeOwner = '';   // 지금 TV 에 올라가 있는 영상의 이름표(비었으면 누구나 새 영상을 보낼 수 있다)
     player.setMessageInterceptor(M.MessageType.LOAD, function (req) {
       var q = req.queueData;
       var item = q && q.items && q.items[q.startIndex || 0];
       // 같은 영상을 미리 또 받아 가지 않게 한다 (폰이 가게를 나가도 계속 나와야 한다)
       if (q && q.items) q.items.forEach(function (i) { i.preloadTime = 0; });
       var media = req.media || (item && item.media) || {};
-      // 구글 라이브러리는 이 함수를 부르기 전에 재생기를 이미 비워 두므로 "지금 나오는 영상"을 직접 기억해 둔 것(activeOwner)으로 본다.
-      var mine = ownerOf(media.contentId);
-      DBG.push('active=' + activeOwner + ' new=' + mine); context.setApplicationState(DBG.slice(-4).join(' | '));
-      if (activeOwner && mine !== activeOwner) return null;   // 다른 폰이 보낸 영상이 나오는 중이면 새로 받지 않는다
-      activeOwner = mine;
       var custom = media.customData || (item && item.customData) || req.customData || {};
       var meta = media.metadata || {};
       showLoading(custom.name || meta.title || '');
@@ -131,7 +124,8 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
     // ── 보낸 폰만 조종 ──
     // 폰마다 다른 이름표(영상 주소 끝 ?o=)가 붙어 온다. TV 에 영상이 올라가 있는 동안에는 그 이름표를 같이 보낸 요청만 듣는다.
     // (같은 와이파이의 다른 폰에 구글이 띄우는 리모컨 카드의 멈춤·넘기기·되감기는 이름표가 없어서 여기서 거절된다.)
-    // TV 가 비어 있으면(아무것도 안 나오면) 누구나 새 영상을 보낼 수 있다. 이름표가 없는 옛 영상은 누구 것도 아니라고 본다.
+    // TV 가 비어 있으면(아무것도 안 나오면) 누구나 보낼 수 있다. 이름표가 없는 옛 영상은 누구 것도 아니라고 본다.
+    // 새 영상 보내기(LOAD)는 여기서 막지 않는다: 구글 라이브러리가 요청을 우리에게 넘기기 전에 나오던 영상을 이미 멈춰서, 거절해도 영상이 끊긴다(집 TV 로 시험함). 그건 우리 앱이 보내기 전에 막는다.
     function ownerOf(url) { var m = /[?&]o=([^&#]*)/.exec(url || ''); return m ? m[1] : ''; }
     function ownerNow() {
       if (player.getPlayerState() === cast.framework.messages.PlayerState.IDLE) return '';
@@ -152,11 +146,7 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
     // 카드에 멈춤·넘기기·되감기 버튼이 안 보이게 한다(허용하는 명령을 0으로). 우리 앱은 이름표를 붙여서 보내므로 그대로 된다.
     try { player.setSupportedMediaCommands(0, true); } catch (e) { console.log('commands ' + e); }
 
-    player.addEventListener(E.ERROR, function () { activeOwner = ''; show('error'); });
-    player.addEventListener(E.MEDIA_STATUS, function (e) {
-      var st = e && e.mediaStatus;
-      if (st && st.playerState === M.PlayerState.IDLE && st.idleReason && st.idleReason !== M.IdleReason.INTERRUPTED) activeOwner = '';
-    });
+    player.addEventListener(E.ERROR, function () { show('error'); });
     player.addEventListener(E.MEDIA_FINISHED, function (e) {
       if (e.endedReason === cast.framework.events.EndedReason.STOPPED) show('wait');
     });

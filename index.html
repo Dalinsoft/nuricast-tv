@@ -109,6 +109,7 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
     var M = cast.framework.messages;
     var E = cast.framework.events.EventType;
 
+    var DBG = [];
     player.setMessageInterceptor(M.MessageType.LOAD, function (req) {
       var q = req.queueData;
       var item = q && q.items && q.items[q.startIndex || 0];
@@ -116,8 +117,8 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
       if (q && q.items) q.items.forEach(function (i) { i.preloadTime = 0; });
       var media = req.media || (item && item.media) || {};
       var cur = ownerNow();
-      try { context.setApplicationState('dbg cur=' + cur + ' new=' + ownerOf(media.contentId) + ' st=' + player.getPlayerState() + ' mi=' + (player.getMediaInformation() && player.getMediaInformation().contentId)); } catch (e) { context.setApplicationState('dbg err ' + e); }
-      if (cur && ownerOf(media.contentId) !== cur) return new M.ErrorData(M.ErrorType.LOAD_FAILED, M.ErrorReason.NOT_SUPPORTED);   // 다른 폰이 보낸 영상이 나오는 중이면 새로 받지 않는다
+      DBG.push('cur=' + cur + ' new=' + ownerOf(media.contentId) + ' st=' + player.getPlayerState()); context.setApplicationState(DBG.slice(-4).join(' | '));
+      if (cur && ownerOf(media.contentId) !== cur) return null;   // 다른 폰이 보낸 영상이 나오는 중이면 새로 받지 않는다
       var custom = media.customData || (item && item.customData) || req.customData || {};
       var meta = media.metadata || {};
       showLoading(custom.name || meta.title || '');

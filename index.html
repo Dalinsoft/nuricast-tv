@@ -116,7 +116,7 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
       if (q && q.items) q.items.forEach(function (i) { i.preloadTime = 0; });
       var media = req.media || (item && item.media) || {};
       var cur = ownerNow();
-      if (cur && ownerOf(media.contentId) !== cur) return refuse();   // 다른 폰이 보낸 영상이 나오는 중이면 새로 받지 않는다
+      if (cur && ownerOf(media.contentId) !== cur) return new M.ErrorData(M.ErrorType.LOAD_FAILED, M.ErrorReason.NOT_SUPPORTED);   // 다른 폰이 보낸 영상이 나오는 중이면 새로 받지 않는다
       var custom = media.customData || (item && item.customData) || req.customData || {};
       var meta = media.metadata || {};
       showLoading(custom.name || meta.title || '');

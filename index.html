@@ -9,15 +9,20 @@
   누리캐스트 TV 화면 (구글 캐스트 Custom Receiver).
   폰에서 TV로 보내면 TV가 이 페이지를 열어 영상을 튼다. 진행바와 제목은 그리지 않는다. 영상이 뜨기 전에는 로고만 보이고(같은 영상이 또 불러와져도 한 번 시작했으면 다시 안 보임), 영상은 이 페이지가 video.loop 로 스스로 반복한다.
   컴퓨터에서 모양 보기: 주소 끝에 ?demo=wait, ?demo=load, ?demo=error, ?demo=code (숫자 화면, &code=4827&phone=갤럭시 S21), ?demo=done (&lang=en 을 붙이면 영어)
-  TV 등록: 처음 쓰는 폰이 숫자 4자리를 적어야 등록된다. 숫자는 이 페이지가 만들고 이 페이지가 맞는지 본다(폰에는 숫자를 보내지 않는다).
-  영상이 나오는 동안에는 숫자를 보이지 않고 영상도 끊지 않는다. 영상이 5분 동안 없으면 이 페이지는 스스로 꺼진다.
+  TV 등록(58차): 번호가 없는 TV 는 숫자 4자리를 보여 주고, 폰이 그 숫자를 적으면 **그 숫자가 이 TV 의 번호**가 되어 이 페이지의 저장 공간에 남는다.
+  번호가 있는 TV 는 숫자를 절대 보여 주지 않는다: 두 번째 폰부터는 처음 등록한 번호를 폰에 적어야 한다. 번호가 맞는지는 이 페이지가 본다(폰에는 번호를 보내지 않는다).
+  세 번 틀리면 1분, 또 세 번이면 5분, 그다음부터 15분 동안 못 적는다(페이지를 껐다 켜도 이어진다). "번호를 잊었어요"를 받으면 10분 뒤에 번호를 지우고 새 숫자를 보인다
+  (그 안에 등록한 폰이 영상을 보내면서 번호를 알려 주면 취소). 번호가 없는 TV 에 등록한 폰이 자기 번호를 알려 주면 다시 적어 둔다.
+  영상이 나오는 동안에는 숫자를 보이지 않고 영상도 끊지 않는다. 영상이 1분 동안 없으면(등록·번호 새로 만들기 중이 아니면) 이 페이지는 스스로 꺼진다.
+  기기 정보의 짧은 상태 글("NuriCast · wait/play/reg")로 폰이 연결하지 않고도 누가 쓰는 중인지 안다.
+  모양 보기 주소: ?demo=keyask, ?demo=reset (&left=9 분), ?demo=done&first=1&code=4827
 -->
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Noto Sans KR","Noto Sans CJK KR","Noto Sans",Roboto,sans-serif}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .cover{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;background:radial-gradient(70% 110% at 100% 0%,#3d640b 0%,rgba(61,100,11,0) 62%),radial-gradient(60% 100% at 0% 100%,#2f4f09 0%,rgba(47,79,9,0) 60%),#070a08}
-body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="error"] #error,body[data-screen="code"] #code,body[data-screen="done"] #done{opacity:1;visibility:visible;transition:none}
+body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="error"] #error,body[data-screen="code"] #code,body[data-screen="keyask"] #keyask,body[data-screen="reset"] #reset,body[data-screen="done"] #done{opacity:1;visibility:visible;transition:none}
 .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .brand{display:flex;align-items:center;gap:1.4vw}
 .brand svg{width:17vw;height:17vw}
@@ -30,11 +35,16 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
 .sub{margin-top:.4vw;font-size:2.7vw;line-height:1.45;color:#c3c9bf}
 .digits{display:flex;gap:2.1vw;margin-top:2.6vw}
 .digits b{display:flex;align-items:center;justify-content:center;width:12.9vw;height:16.2vw;border-radius:1.6vw;font-size:11.5vw;line-height:1;font-weight:800;background:linear-gradient(#1f261d,#161b14);box-shadow:0 .8vw 1.6vw rgba(0,0,0,.5)}
-#code .head{margin-top:0;font-size:4.4vw}
+#code .head,#keyask .head,#reset .head{margin-top:0;font-size:4.4vw}
 #code .sub{margin-top:0;font-size:2.7vw}
 #code .sub.first{margin-top:3.6vw}
-html[lang=en] #code .head{font-size:3.7vw}
-html[lang=en] #code .sub{font-size:2.1vw}
+html[lang=en] #code .head,html[lang=en] #keyask .head,html[lang=en] #reset .head{font-size:3.7vw}
+html[lang=en] #code .sub,html[lang=en] #keyask .sub,html[lang=en] #reset .sub{font-size:2.1vw}
+#keyask .sub,#reset .sub{margin-top:0;font-size:2.7vw}
+#keyask .sub.first,#reset .sub.first{margin-top:3.6vw}
+.digits.mini{gap:1.2vw;margin-top:2.2vw}
+.digits.mini b{width:7.6vw;height:9.4vw;font-size:6.6vw;border-radius:1vw}
+body:not([data-first]) #doneDigits{display:none}
 #done svg.ok{width:12.7vw;height:12.7vw}
 #done .head{margin-top:3vw;font-size:5.6vw;font-weight:800}
 #done .sub{margin-top:.8vw;font-size:2.9vw}
@@ -77,11 +87,26 @@ html[lang=en] #code .sub{font-size:2.1vw}
   <div class="sub" data-t="codeLeave"></div>
 </div>
 
+<div id="keyask" class="cover mid">
+  <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
+  <div class="head" data-t="keyHead"></div>
+  <div class="sub first" id="keyWho"></div>
+  <div class="sub" data-t="codeLeave"></div>
+</div>
+
+<div id="reset" class="cover mid">
+  <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
+  <div class="head" data-t="resetHead"></div>
+  <div class="sub first" id="resetLeft"></div>
+  <div class="sub" data-t="resetNote"></div>
+</div>
+
 <div id="done" class="cover mid">
   <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
   <svg class="ok" viewBox="0 0 100 100" fill="none" stroke="#a8e831" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="44" stroke-width="8"/><path d="M29 52 L44 67 L72 35" stroke-width="9"/></svg>
   <div class="head" data-t="doneHead"></div>
-  <div class="sub" data-t="doneSub"></div>
+  <div class="digits mini" id="doneDigits"><b></b><b></b><b></b><b></b></div>
+  <div class="sub" id="doneSub"></div>
 </div>
 
 <script>
@@ -91,17 +116,20 @@ html[lang=en] #code .sub{font-size:2.1vw}
     ko: { waitHead: '연결됐어요', waitSub: '폰에서 영상을 보내면 여기에 나와요',
           errorHead: '영상을 받지 못했어요', errorSub: '폰에서 다시 보내 주세요',
           codeHead: '폰에 이 숫자를 적어 주세요', codeWho: '{phone}이 이 TV에 영상을 틀려고 해요', codeWhoNoName: '어떤 폰이 이 TV에 영상을 틀려고 해요',
-          codeLeave: '모르는 폰이면 그냥 두세요. 1분 뒤에 꺼져요', doneHead: 'TV를 등록했어요', doneSub: '이제 이 폰은 바로 보낼 수 있어요' },
+          codeLeave: '모르는 폰이면 그냥 두세요. 1분 뒤에 꺼져요', doneHead: 'TV를 등록했어요', doneSub: '이제 이 폰은 바로 보낼 수 있어요', doneFirst: '이 번호를 기억해 두세요. 다른 폰을 등록할 때 필요해요',
+          keyHead: '처음 등록한 번호를 폰에 적어 주세요', resetHead: '번호를 새로 만드는 중이에요', resetLeft: '{m}분 남았어요', resetNote: '그동안 폰은 그대로 두세요. 등록한 폰이 영상을 보내면 없던 일이 돼요' },
     en: { waitHead: 'Connected', waitSub: 'Your video will show here',
           errorHead: 'Could not get the video', errorSub: 'Please send it again from your phone',
           codeHead: 'Enter this number on your phone', codeWho: '{phone} wants to play a video on this TV', codeWhoNoName: 'A phone wants to play a video on this TV',
-          codeLeave: 'If you do not know this phone, just leave it. This screen turns off in 1 minute', doneHead: 'TV registered', doneSub: 'This phone can now send videos right away' }
+          codeLeave: 'If you do not know this phone, just leave it. This screen turns off in 1 minute', doneHead: 'TV registered', doneSub: 'This phone can now send videos right away', doneFirst: 'Remember this number. You need it to register other phones',
+          keyHead: 'Enter the number you first registered on your phone', resetHead: 'Making a new number', resetLeft: '{m} min left', resetNote: 'Leave your phone as it is. If a registered phone sends a video, this is cancelled' }
   };
   var query = new URLSearchParams(location.search);
   var lang = (query.get('lang') || navigator.language || 'en').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
   var t = TEXT[lang];
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t[el.getAttribute('data-t')]; });
+  document.getElementById('doneSub').textContent = t.doneSub;
 
   var video = document.getElementById('video');
   function show(screen) { document.body.setAttribute('data-screen', screen); }
@@ -115,9 +143,27 @@ html[lang=en] #code .sub{font-size:2.1vw}
     document.getElementById('codeWho').textContent = phone ? t.codeWho.replace('{phone}', phone) : t.codeWhoNoName;
     show('code');
   }
+  function showKeyAsk(phone) {
+    document.getElementById('keyWho').textContent = phone ? t.codeWho.replace('{phone}', phone) : t.codeWhoNoName;
+    show('keyask');
+  }
+  function showReset(leftMs) {
+    document.getElementById('resetLeft').textContent = t.resetLeft.replace('{m}', String(Math.max(1, Math.ceil(leftMs / 60000))));
+    show('reset');
+  }
+  function showDone(code) {
+    var boxes = document.querySelectorAll('#doneDigits b');
+    for (var i = 0; i < boxes.length; i++) boxes[i].textContent = code ? code.charAt(i) : '';
+    if (code) document.body.setAttribute('data-first', '1'); else document.body.removeAttribute('data-first');
+    document.getElementById('doneSub').textContent = code ? t.doneFirst : t.doneSub;
+    show('done');
+  }
   if (demo) {
     if (demo === 'load') showLoading();
     else if (demo === 'code') showCode(query.get('code') || '4827', query.get('phone') || '');
+    else if (demo === 'keyask') showKeyAsk(query.get('phone') || '');
+    else if (demo === 'reset') showReset((parseInt(query.get('left') || '10', 10)) * 60000);
+    else if (demo === 'done') showDone(query.get('first') ? (query.get('code') || '4827') : '');
     else show(demo);
     return;
   }
@@ -193,27 +239,81 @@ html[lang=en] #code .sub{font-size:2.1vw}
       if (e.endedReason === cast.framework.events.EndedReason.STOPPED) show('wait');
     });
 
-    // ── TV 등록 (처음 쓰는 폰이 숫자 4자리를 적는다) ──
-    // 숫자는 이 페이지가 만들고 이 페이지가 맞는지 본다. 폰에는 숫자를 보내지 않고, 폰은 맞았다/틀렸다는 답만 받는다.
-    // 영상이 나오는 동안에는 숫자를 보이지 않고(영상이 끊기면 안 된다) 폰에는 "쓰는 중"이라고만 알린다.
-    // 1분 동안 안 적거나, 폰이 취소하거나 연결이 끊기면 숫자를 지우고 (영상이 없으면) 이 페이지를 끈다.
-    // 3번 틀리면 새 숫자, 새 숫자로 3번 더 틀리면 끝낸다.
+    // ── TV 등록 (58차: TV 가 번호를 기억한다) ──
+    // 번호가 없는 TV: 숫자 4자리를 보이고 폰이 맞게 적으면 그 숫자가 이 TV 의 번호가 되어 저장된다(폰이 적은 숫자라 폰은 번호를 안다).
+    // 번호가 있는 TV: 숫자를 절대 보이지 않는다. 두 번째 폰부터는 처음 등록한 번호를 적고, 맞는지는 이 페이지가 본다(폰에는 번호를 보내지 않는다).
+    // 영상이 나오는 동안에는 숫자·번호 화면을 띄우지 않고(영상이 끊기면 안 된다) 폰에는 "쓰는 중"이라고만 알린다.
+    // 1분 동안 안 적거나, 폰이 취소하거나 연결이 끊기면 화면을 지우고 (영상이 없으면) 이 페이지를 끈다.
     var NS = 'urn:x-cast:com.dalinsoft.nuricast';
-    var REG_MS = 60000, IDLE_MS = 5 * 60000;
-    var reg = null, regTimer = 0, idleTimer = 0;
+    var REG_MS = 60000, IDLE_MS = 60000, FORGET_MS = 10 * 60000, LOCK_MINS = [1, 5, 15];
+    var reg = null, regTimer = 0, idleTimer = 0, resetTimer = 0, resetTick = 0;
     function tell(senderId, obj) { try { context.sendCustomMessage(NS, senderId, obj); } catch (e) { console.log('tell ' + e); } }
     function videoOn() {
       var scr = document.body.getAttribute('data-screen');
       return player.getPlayerState() !== cast.framework.messages.PlayerState.IDLE || scr === 'load' || scr === 'play';
     }
     function newCode() { var a = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(a); return ('000' + (a[0] % 10000)).slice(-4); }
+
+    // ── 저장 공간(저장이 안 되는 TV 여도 페이지가 떠 있는 동안은 메모리로 버틴다; 그때 보내기는 막지 않는다) ──
+    var mem = {};
+    function load(k) { try { var v = localStorage.getItem(k); if (v !== null) return v; } catch (e) { /* 못 읽어도 메모리 값으로 */ } return mem[k] === undefined ? '' : mem[k]; }
+    function save(k, v) { mem[k] = v; try { if (v === '' || v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* 못 적어도 보내기는 막지 않는다 */ } }
+    function getKey() { var k = load('key'); return /^\d{4}$/.test(k) ? k : ''; }
+    function readLock() { try { return JSON.parse(load('lock') || '{}') || {}; } catch (e) { return {}; } }
+    function lockLeftMs() { return Math.max(0, (readLock().until || 0) - Date.now()); }
+    function failOnce() {      // 번호를 한 번 틀렸다: 세 번째면 잠근다(1분 → 5분 → 15분 …). 새 숫자는 만들지 않는다.
+      var l = readLock(); l.fails = (l.fails || 0) + 1;
+      if (l.fails >= 3) { l.until = Date.now() + LOCK_MINS[Math.min(l.level || 0, LOCK_MINS.length - 1)] * 60000; l.level = (l.level || 0) + 1; l.fails = 0; }
+      save('lock', JSON.stringify(l)); return l;
+    }
+    function clearLock() { save('lock', ''); }
+
+    // ── 번호 새로 만들기 (번호를 잊었어요) ──
+    function resetAt() { var n = parseInt(load('resetAt') || '0', 10); return n > 0 ? n : 0; }
+    function resetPending() { return resetAt() > 0; }
+    function resetLeftMs() { return Math.max(0, resetAt() - Date.now()); }
+    function cancelReset() {
+      save('resetAt', ''); clearTimeout(resetTimer); clearInterval(resetTick); resetTimer = 0; resetTick = 0;
+      if (document.body.getAttribute('data-screen') === 'reset') { show('wait'); setTimeout(stopIfIdle, 300); }
+    }
+    function drawReset() { if (document.body.getAttribute('data-screen') === 'reset') showReset(resetLeftMs()); }
+    function armReset() {
+      clearTimeout(resetTimer); clearInterval(resetTick);
+      resetTimer = setTimeout(finishReset, Math.max(0, resetLeftMs()) + 50);
+      resetTick = setInterval(drawReset, 5000);
+    }
+    function finishReset() {    // 10분이 지났다: 번호를 지우고 새 숫자를 보인다(폰이 아직 연결돼 있으면 그 폰에 알린다)
+      clearTimeout(resetTimer); clearInterval(resetTick); resetTimer = 0; resetTick = 0;
+      save('resetAt', ''); save('key', ''); clearLock();
+      var w = reg && reg.forgot ? reg : null;
+      if (w && !videoOn()) {
+        reg = { sender: w.sender, phone: w.phone, key: false, code: newCode(), wrong: 0, round: 0 };
+        showCode(reg.code, reg.phone); armReg(); tell(w.sender, { t: 'shown' });
+      } else {
+        reg = null;
+        if (document.body.getAttribute('data-screen') === 'reset') { show('wait'); setTimeout(stopIfIdle, 300); }
+      }
+      publishState();
+    }
+    function startReset(who, phone) {
+      if (!resetPending()) save('resetAt', String(Date.now() + FORGET_MS));
+      clearTimeout(regTimer); regTimer = 0;
+      reg = { sender: who, phone: phone, key: true, forgot: true };
+      armReset();
+      if (!videoOn()) showReset(resetLeftMs());
+      tell(who, { t: 'resetting', left: Math.ceil(resetLeftMs() / 1000) });
+      publishState();
+    }
+
     function endReg(back) {
       clearTimeout(regTimer); regTimer = 0;
       var was = reg; reg = null;
-      if (was && back !== false && document.body.getAttribute('data-screen') === 'code') show('wait');
+      var scr = document.body.getAttribute('data-screen');
+      if (was && back !== false && (scr === 'code' || scr === 'keyask')) show('wait');
+      publishState();
       return was;
     }
-    function stopIfIdle() { if (!videoOn()) { try { context.stop(); } catch (e) { console.log('stop ' + e); } } }
+    function stopIfIdle() { if (!videoOn() && !reg && !resetPending()) { try { context.stop(); } catch (e) { console.log('stop ' + e); } } }
     function armReg() {
       clearTimeout(regTimer);
       regTimer = setTimeout(function () { var w = endReg(); if (w) { tell(w.sender, { t: 'timeout' }); setTimeout(stopIfIdle, 600); } }, REG_MS);
@@ -225,42 +325,96 @@ html[lang=en] #code .sub{font-size:2.1vw}
         localStorage.setItem('phones', JSON.stringify(list.slice(-50)));
       } catch (e) { /* 기억은 덤이다: 못 적어도 보내는 것은 막지 않는다 */ }
     }
+    function registered(who, phone, firstCode) {
+      endReg(false); remember(phone); showDone(firstCode); tell(who, { t: 'ok' });
+      setTimeout(function () { if (document.body.getAttribute('data-screen') === 'done') show('wait'); }, firstCode ? 12000 : 3500);
+    }
+
+    // ── 폰이 보는 상태 글: 연결하지 않고 기기 정보만 읽어도 누가 쓰는 중인지 안다(폰의 이름표·개인 정보는 넣지 않는다) ──
+    var lastState = '';
+    function publishState() {
+      var st = reg && !reg.forgot ? 'reg' : (videoOn() ? 'play' : 'wait');
+      if (st === lastState) return; lastState = st;
+      try { context.setApplicationState('NuriCast · ' + st); } catch (e) { console.log('state ' + e); }
+    }
+    new MutationObserver(publishState).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    setInterval(publishState, 1000);
+
     context.addCustomMessageListener(NS, function (ev) {
       var m = ev.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
       if (!m) return;
       var who = ev.senderId;
+      if (m.t === 'have') {       // 등록한 폰이 자기가 아는 번호를 알려 준다 (답은 없다: 맞고 틀림을 알려 주지 않는다)
+        var hk = String(m.key || '');
+        if (!/^\d{4}$/.test(hk)) return;
+        if (!getKey()) { if (!reg) save('key', hk); }          // TV 가 번호를 잊었으면 다시 넣는다(이미 있으면 바꾸지 않는다)
+        else if (getKey() === hk && resetPending()) cancelReset();   // 등록한 폰이 나타났다: "번호 새로 만들기"는 없던 일
+        return;
+      }
       if (m.t === 'start') {
         if (videoOn()) { tell(who, { t: 'busy' }); return; }
+        var phone = String(m.phone || '').slice(0, 40);
+        if (getKey()) {
+          var left = lockLeftMs();
+          if (left > 0) { tell(who, { t: 'locked', left: Math.ceil(left / 1000) }); setTimeout(stopIfIdle, 600); return; }
+          endReg(false);
+          reg = { sender: who, phone: phone, key: true, wrong: 0 };
+          showKeyAsk(phone); armReg(); publishState(); tell(who, { t: 'shown', key: true });
+          return;
+        }
         endReg(false);
-        reg = { sender: who, phone: String(m.phone || '').slice(0, 40), code: newCode(), wrong: 0, round: 0 };
-        showCode(reg.code, reg.phone); armReg(); tell(who, { t: 'shown' });
+        reg = { sender: who, phone: phone, key: false, code: newCode(), wrong: 0, round: 0 };
+        showCode(reg.code, reg.phone); armReg(); publishState(); tell(who, { t: 'shown' });
       } else if (m.t === 'try') {
-        if (!reg || reg.sender !== who) return;
+        if (!reg || reg.sender !== who || reg.forgot) return;
+        if (reg.key) {
+          if (lockLeftMs() > 0) { var lk = endReg(); tell(who, { t: 'locked', left: Math.ceil(lockLeftMs() / 1000) }); setTimeout(stopIfIdle, 600); return; }
+          if (String(m.code) === getKey()) {
+            var ph = reg.phone; clearLock(); if (resetPending()) cancelReset();
+            registered(who, ph, ''); return;
+          }
+          var l = failOnce();
+          if (lockLeftMs() > 0) { endReg(); tell(who, { t: 'locked', left: Math.ceil(lockLeftMs() / 1000) }); setTimeout(stopIfIdle, 600); return; }
+          tell(who, { t: 'wrong', left: 3 - (l.fails || 0) });
+          return;
+        }
         if (String(m.code) === reg.code) {
-          var phone = reg.phone; endReg(false);
-          remember(phone); show('done'); tell(who, { t: 'ok' });
-          setTimeout(function () { if (document.body.getAttribute('data-screen') === 'done') show('wait'); }, 3500);
+          var ph2 = reg.phone, made = reg.code; save('key', made); clearLock();
+          registered(who, ph2, made);
           return;
         }
         reg.wrong++;
         if (reg.wrong < 3) { tell(who, { t: 'wrong', left: 3 - reg.wrong }); return; }
         if (reg.round === 0) { reg.round = 1; reg.wrong = 0; reg.code = newCode(); showCode(reg.code, reg.phone); armReg(); tell(who, { t: 'newcode' }); return; }
         var w = endReg(); tell(w.sender, { t: 'fail' }); setTimeout(stopIfIdle, 600);
+      } else if (m.t === 'forgot') {
+        if (!getKey()) return;
+        if (lockLeftMs() > 0) { tell(who, { t: 'locked', left: Math.ceil(lockLeftMs() / 1000) }); return; }
+        if (!reg || reg.sender !== who) { if (videoOn()) { tell(who, { t: 'busy' }); return; } }
+        startReset(who, reg && reg.sender === who ? reg.phone : '');
       } else if (m.t === 'cancel') {
-        if (reg && reg.sender === who) { endReg(); setTimeout(stopIfIdle, 300); }
+        if (reg && reg.sender === who) {
+          if (reg.forgot) { reg = null; publishState(); return; }     // 번호 새로 만들기는 폰이 창을 닫아도 계속 센다
+          endReg(); setTimeout(stopIfIdle, 300);
+        }
       }
     });
     context.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, function (ev) {
-      if (reg && reg.sender === ev.senderId) { endReg(); setTimeout(stopIfIdle, 300); }
+      if (reg && reg.sender === ev.senderId) {
+        if (reg.forgot) { reg = null; publishState(); return; }       // 폰 연결이 끊겨도 TV 는 계속 센다
+        endReg(); setTimeout(stopIfIdle, 300);
+      }
     });
-    // 영상이 5분 동안 없으면 이 페이지는 스스로 꺼진다(영상이 나오는 동안에는 절대 끄지 않는다).
+    // 영상이 1분 동안 없으면 이 페이지는 스스로 꺼진다(영상이 나오는 동안, 등록 중, 번호 새로 만드는 중에는 절대 끄지 않는다).
     function armIdle() {
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(function () { if (videoOn()) armIdle(); else stopIfIdle(); }, IDLE_MS);
+      idleTimer = setTimeout(function () { if (videoOn() || reg || resetPending()) armIdle(); else stopIfIdle(); }, IDLE_MS);
     }
     video.addEventListener('playing', function () { clearTimeout(idleTimer); });
     ['wait', 'error'].forEach(function (name) { new MutationObserver(function () { if (document.body.getAttribute('data-screen') === name) armIdle(); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); });
     armIdle();
+    // 페이지를 껐다 켰는데 "번호 새로 만들기"가 진행 중이었다면 이어서 센다(10분이 이미 지났으면 번호를 지운다).
+    if (resetPending()) { if (resetLeftMs() <= 0) finishReset(); else { armReset(); showReset(resetLeftMs()); } }
 
     var options = new cast.framework.CastReceiverOptions();
     options.customNamespaces = {};

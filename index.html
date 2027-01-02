@@ -9,22 +9,20 @@
   누리캐스트 TV 화면 (구글 캐스트 Custom Receiver).
   폰에서 TV로 보내면 TV가 이 페이지를 열어 영상을 튼다. 진행바와 제목은 그리지 않는다. 영상이 뜨기 전에는 로고만 보이고(같은 영상이 또 불러와져도 한 번 시작했으면 다시 안 보임), 영상은 이 페이지가 video.loop 로 스스로 반복한다.
   컴퓨터에서 모양 보기: 주소 끝에 ?demo=wait, ?demo=load, ?demo=error, ?demo=code (숫자 화면, &code=4827&phone=갤럭시 S21), ?demo=done (&lang=en 을 붙이면 영어)
-  TV 등록(58차): 번호가 없는 TV 는 숫자 4자리를 보여 주고, 폰이 그 숫자를 적으면 **그 숫자가 이 TV 의 번호**가 되어 이 페이지의 저장 공간에 남는다.
-  번호가 있는 TV 는 숫자를 절대 보여 주지 않는다: 두 번째 폰부터는 처음 등록한 번호를 폰에 적어야 한다. 번호가 맞는지는 이 페이지가 본다(폰에는 번호를 보내지 않는다).
-  세 번 틀리면 1분, 또 세 번이면 5분, 그다음부터 15분 동안 못 적는다(페이지를 껐다 켜도 이어진다). "번호를 잊었어요"를 받으면 10분 뒤에 번호를 지우고 새 숫자를 보인다
-  (그 안에 등록한 폰이 영상을 보내면서 번호를 알려 주면 취소). 번호가 없는 TV 에 등록한 폰이 자기 번호를 알려 주면 다시 적어 둔다.
-  영상이 나오는 동안에는 숫자를 보이지 않고 영상도 끊지 않는다. 영상이 1분 동안 없으면(등록·번호 새로 만들기 중이 아니면) 이 페이지는 스스로 꺼진다.
+  TV 등록(61차): 처음 쓰는 폰이 등록을 시작하면 TV 에 "이 폰을 허락할까요?"가 나오고, **TV 리모컨의 확인**을 눌러야 허락된다(뒤로는 거절). 리모컨이 없는 손님은 등록할 수 없다.
+  허락은 리모컨 버튼(신뢰할 수 있는 keydown)으로만 된다: 폰이 보내는 캐스트 메시지·방향·재생 버튼·화면이 뜨고 1.5초 안의 누름·누르고 있어서 반복된 누름으로는 허락되지 않는다.
+  리모컨이 없는 기기(옛 크롬캐스트 막대: 기기 정보에 CrKey 는 있고 Android 는 없을 때만)는 예전처럼 TV 에 숫자 4자리를 보이고 폰에 적게 한다. 안드로이드TV·구글TV 에서는 숫자 방식으로 빠지는 길이 없다.
+  (58차의 번호 기억·잠금·"번호를 잊었어요"와 60차 시험 글은 없앴다. 그때 저장한 값은 이 페이지가 켜질 때 지운다.)
+  영상이 나오는 동안에는 허락 화면을 띄우지 않고 영상도 끊지 않는다. 영상이 1분 동안 없으면(등록 중이 아니면) 이 페이지는 스스로 꺼진다.
   기기 정보의 짧은 상태 글("NuriCast · wait/play/reg")로 폰이 연결하지 않고도 누가 쓰는 중인지 안다.
-  모양 보기 주소: ?demo=keyask, ?demo=reset (&left=9 분), ?demo=done&first=1&code=4827
-  ★ 60차 시험용(끝나면 되돌린다, "60차 시험" 표시가 붙은 곳): 등록 화면(숫자·번호 적기)에서만 아래에 시험 글(리모컨 버튼·캐스트 요청·저장 횟수·기기 종류)을 보이고,
-  등록 화면이 1분 대신 3분 동안 남는다(폰이 1분에 보내는 취소·끊김은 무시). 번호·폰 이름은 시험 글에 넣지 않는다.
+  모양 보기 주소: ?demo=ask (&phone=갤럭시 S21, &lang=en), ?demo=approved, ?demo=denied, ?demo=code (숫자 화면, &code=4827), ?demo=done, ?demo=wait, ?demo=load, ?demo=error
 -->
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Noto Sans KR","Noto Sans CJK KR","Noto Sans",Roboto,sans-serif}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .cover{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;background:radial-gradient(70% 110% at 100% 0%,#3d640b 0%,rgba(61,100,11,0) 62%),radial-gradient(60% 100% at 0% 100%,#2f4f09 0%,rgba(47,79,9,0) 60%),#070a08}
-body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="error"] #error,body[data-screen="code"] #code,body[data-screen="keyask"] #keyask,body[data-screen="reset"] #reset,body[data-screen="done"] #done{opacity:1;visibility:visible;transition:none}
+body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="error"] #error,body[data-screen="code"] #code,body[data-screen="ask"] #ask,body[data-screen="done"] #done,body[data-screen="denied"] #denied{opacity:1;visibility:visible;transition:none}
 .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .brand{display:flex;align-items:center;gap:1.4vw}
 .brand svg{width:17vw;height:17vw}
@@ -37,25 +35,28 @@ body[data-screen="wait"] #wait,body[data-screen="load"] #load,body[data-screen="
 .sub{margin-top:.4vw;font-size:2.7vw;line-height:1.45;color:#c3c9bf}
 .digits{display:flex;gap:2.1vw;margin-top:2.6vw}
 .digits b{display:flex;align-items:center;justify-content:center;width:12.9vw;height:16.2vw;border-radius:1.6vw;font-size:11.5vw;line-height:1;font-weight:800;background:linear-gradient(#1f261d,#161b14);box-shadow:0 .8vw 1.6vw rgba(0,0,0,.5)}
-#code .head,#keyask .head,#reset .head{margin-top:0;font-size:4.4vw}
+#code .head,#ask .head{margin-top:0;font-size:4.4vw}
 #code .sub{margin-top:0;font-size:2.7vw}
 #code .sub.first{margin-top:3.6vw}
-html[lang=en] #code .head,html[lang=en] #keyask .head,html[lang=en] #reset .head{font-size:3.7vw}
-html[lang=en] #code .sub,html[lang=en] #keyask .sub,html[lang=en] #reset .sub{font-size:2.1vw}
-#keyask .sub,#reset .sub{margin-top:0;font-size:2.7vw}
-#keyask .sub.first,#reset .sub.first{margin-top:3.6vw}
-.digits.mini{gap:1.2vw;margin-top:2.2vw}
-.digits.mini b{width:7.6vw;height:9.4vw;font-size:6.6vw;border-radius:1vw}
-body:not([data-first]) #doneDigits{display:none}
-#done svg.ok{width:12.7vw;height:12.7vw}
-#done .head{margin-top:3vw;font-size:5.6vw;font-weight:800}
-#done .sub{margin-top:.8vw;font-size:2.9vw}
+html[lang=en] #code .head,html[lang=en] #ask .head{font-size:3.7vw}
+html[lang=en] #code .sub{font-size:2.1vw}
+#ask .who{margin-top:1.2vw;max-width:88vw;font-size:4.6vw;line-height:1.3;font-weight:800;color:#a8e831;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ask .sub{margin-top:.6vw;font-size:2.6vw}
+#ask .keys{display:flex;gap:7vw;margin-top:3.4vw}
+#ask .key{display:flex;align-items:center;gap:1.6vw;font-size:3vw;font-weight:700}
+#ask .key svg{width:8.6vw;height:8.6vw;flex:none}
+#ask .leave{margin-top:3.4vw;font-size:2.2vw;line-height:1.45;color:#c3c9bf}
+html[lang=en] #ask .head{font-size:3.9vw}
+html[lang=en] #ask .who{font-size:4vw}
+html[lang=en] #ask .sub{font-size:2.3vw}
+html[lang=en] #ask .key{font-size:2.6vw}
+html[lang=en] #ask .leave{font-size:2vw}
+#done svg.ok,#denied svg.no{width:12.7vw;height:12.7vw}
+#done .head,#denied .head{margin-top:3vw;font-size:5.6vw;font-weight:800}
+#done .sub,#denied .sub{margin-top:.8vw;font-size:2.9vw}
 .w1{animation:wave 1.8s ease-in-out infinite}
 .w2{animation:wave 1.8s .3s ease-in-out infinite}
 @keyframes wave{0%,100%{opacity:1}50%{opacity:.25}}
-/* 60차 시험: 등록 화면에서만 보이는 시험 글 */
-#probe{display:none;position:absolute;left:2.5vw;right:2.5vw;bottom:2vh;z-index:9;padding:.8vw 1.2vw;border-radius:.8vw;background:rgba(0,0,0,.62);color:#ffd866;font-size:1.55vw;line-height:1.5;text-align:left;word-break:break-all}
-body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
 </style>
 </head>
 <body data-screen="wait">
@@ -92,29 +93,31 @@ body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
   <div class="sub" data-t="codeLeave"></div>
 </div>
 
-<div id="keyask" class="cover mid">
+<div id="ask" class="cover mid">
   <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
-  <div class="head" data-t="keyHead"></div>
-  <div class="sub first" id="keyWho"></div>
-  <div class="sub" data-t="codeLeave"></div>
-</div>
-
-<div id="reset" class="cover mid">
-  <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
-  <div class="head" data-t="resetHead"></div>
-  <div class="sub first" id="resetLeft"></div>
-  <div class="sub" data-t="resetNote"></div>
+  <div class="head" data-t="askHead"></div>
+  <div class="who" id="askWho"></div>
+  <div class="sub" data-t="askSub"></div>
+  <div class="keys">
+    <div class="key"><svg viewBox="0 0 100 100" fill="none" stroke="#a8e831" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="42" stroke-width="7"/><circle cx="50" cy="50" r="22" stroke-width="7" fill="#a8e831" fill-opacity=".18"/><path d="M40 51 L48 59 L62 42" stroke-width="7"/></svg><span data-t="askOk"></span></div>
+    <div class="key"><svg viewBox="0 0 100 100" fill="none" stroke="#c3c9bf" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="42" stroke-width="7"/><path d="M58 34 L40 50 L58 66" stroke-width="8"/></svg><span data-t="askBack"></span></div>
+  </div>
+  <div class="leave" data-t="askLeave"></div>
 </div>
 
 <div id="done" class="cover mid">
   <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
   <svg class="ok" viewBox="0 0 100 100" fill="none" stroke="#a8e831" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="44" stroke-width="8"/><path d="M29 52 L44 67 L72 35" stroke-width="9"/></svg>
-  <div class="head" data-t="doneHead"></div>
-  <div class="digits mini" id="doneDigits"><b></b><b></b><b></b><b></b></div>
+  <div class="head" id="doneHead"></div>
   <div class="sub" id="doneSub"></div>
 </div>
 
-<div id="probe"><div id="probeKeys"></div><div id="probeReq"></div><div id="probeSave"></div><div id="probeDev"></div></div>
+<div id="denied" class="cover mid">
+  <div class="brand small"><svg viewBox="0 0 100 100"><use href="#logo"/></svg><b>Nuri<i>Cast</i></b></div>
+  <svg class="no" viewBox="0 0 100 100" fill="none" stroke="#ff8a80" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="44" stroke-width="8"/><path d="M34 34 L66 66 M66 34 L34 66" stroke-width="9"/></svg>
+  <div class="head" data-t="deniedHead"></div>
+  <div class="sub" data-t="deniedSub"></div>
+</div>
 
 <script>
 (function () {
@@ -122,83 +125,56 @@ body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
   var TEXT = {
     ko: { waitHead: '연결됐어요', waitSub: '폰에서 영상을 보내면 여기에 나와요',
           errorHead: '영상을 받지 못했어요', errorSub: '폰에서 다시 보내 주세요',
+          askHead: '이 폰을 허락할까요?', askWho: '{phone}', askWhoNoName: '어떤 폰', askSub: '누리캐스트로 이 TV에 영상을 보내려고 해요',
+          askOk: '리모컨의 확인: 허락', askBack: '리모컨의 뒤로: 거절', askLeave: '모르는 폰이면 그냥 두세요. 1분 뒤에 꺼져요',
+          approvedHead: '허락했어요', approvedSub: '이제 이 폰은 바로 보낼 수 있어요',
+          deniedHead: '거절했어요', deniedSub: '이 폰으로는 보낼 수 없어요',
           codeHead: '폰에 이 숫자를 적어 주세요', codeWho: '{phone}이 이 TV에 영상을 틀려고 해요', codeWhoNoName: '어떤 폰이 이 TV에 영상을 틀려고 해요',
-          codeLeave: '모르는 폰이면 그냥 두세요. 3분 뒤에 꺼져요', doneHead: 'TV를 등록했어요', doneSub: '이제 이 폰은 바로 보낼 수 있어요', doneFirst: '이 번호를 기억해 두세요. 다른 폰을 등록할 때 필요해요',
-          keyHead: '처음 등록한 번호를 폰에 적어 주세요', resetHead: '번호를 새로 만드는 중이에요', resetLeft: '{m}분 남았어요', resetNote: '그동안 폰은 그대로 두세요. 등록한 폰이 영상을 보내면 없던 일이 돼요' },
+          codeLeave: '모르는 폰이면 그냥 두세요. 1분 뒤에 꺼져요', doneHead: 'TV를 등록했어요', doneSub: '이제 이 폰은 바로 보낼 수 있어요' },
     en: { waitHead: 'Connected', waitSub: 'Your video will show here',
           errorHead: 'Could not get the video', errorSub: 'Please send it again from your phone',
+          askHead: 'Allow this phone?', askWho: '{phone}', askWhoNoName: 'A phone', askSub: 'wants to send videos to this TV with NuriCast',
+          askOk: 'Remote OK: allow', askBack: 'Remote Back: deny', askLeave: 'If you do not know this phone, just leave it. This screen turns off in 1 minute',
+          approvedHead: 'Allowed', approvedSub: 'This phone can now send videos right away',
+          deniedHead: 'Denied', deniedSub: 'This phone cannot send to this TV',
           codeHead: 'Enter this number on your phone', codeWho: '{phone} wants to play a video on this TV', codeWhoNoName: 'A phone wants to play a video on this TV',
-          codeLeave: 'If you do not know this phone, just leave it. This screen turns off in 3 minutes', doneHead: 'TV registered', doneSub: 'This phone can now send videos right away', doneFirst: 'Remember this number. You need it to register other phones',
-          keyHead: 'Enter the number you first registered on your phone', resetHead: 'Making a new number', resetLeft: '{m} min left', resetNote: 'Leave your phone as it is. If a registered phone sends a video, this is cancelled' }
+          codeLeave: 'If you do not know this phone, just leave it. This screen turns off in 1 minute', doneHead: 'TV registered', doneSub: 'This phone can now send videos right away' }
   };
   var query = new URLSearchParams(location.search);
   var lang = (query.get('lang') || navigator.language || 'en').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
   var t = TEXT[lang];
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t[el.getAttribute('data-t')]; });
-  document.getElementById('doneSub').textContent = t.doneSub;
 
   var video = document.getElementById('video');
   function show(screen) { document.body.setAttribute('data-screen', screen); }
   function showLoading() { show('load'); }   // 영상이 뜨기 전에는 로고만 보인다(영상 제목·안내 글은 안 보인다)
 
-  // ── 60차 시험: 리모컨 버튼이 페이지에 오는지, TV 를 껐다 켜도 남는 저장 방법이 있는지 ──
-  var probe = { keys: [], req: '', save: { local: '…', cookie: '…', db: '…', cache: '…' }, dev: '' };
-  function drawProbe() {
-    document.getElementById('probeKeys').textContent = '리모컨: ' + (probe.keys.length ? probe.keys.join(' · ') : '아직 없음') + '   (초점 ' + (document.hasFocus() ? '있음' : '없음') + ')';
-    document.getElementById('probeReq').textContent = '캐스트 요청: ' + (probe.req || '아직 없음');
-    document.getElementById('probeSave').textContent = '저장: 로컬 ' + probe.save.local + ' / 쿠키 ' + probe.save.cookie + ' / DB ' + probe.save.db + ' / 캐시 ' + probe.save.cache;
-    document.getElementById('probeDev').textContent = '기기: ' + probe.dev;
+  // ── 예전 시험·번호 흔적 정리: 58차의 번호·잠금, 60차 시험으로 저장한 값은 이제 쓰지 않으니 켜질 때 지운다 ──
+  try { ['boots', 'key', 'lock', 'resetAt'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* 못 지워도 된다 */ }
+  try { document.cookie = 'boots=; max-age=0; path=/'; } catch (e) { /* 못 지워도 된다 */ }
+  try { indexedDB.deleteDatabase('nuricast-probe'); } catch (e) { /* 못 지워도 된다 */ }
+  try { caches.delete('nuricast-probe'); } catch (e) { /* 못 지워도 된다 */ }
+
+  // ── 리모컨 ──
+  // 기기 정보로 리모컨이 없는 막대(옛 크롬캐스트: CrKey 는 있고 Android 는 없음)가 확실할 때만 예전처럼 숫자로 등록한다. 모르면 리모컨 방식이다.
+  var ua = navigator.userAgent || '';
+  var STICK = /CrKey/.test(ua) && !/Android/.test(ua);
+  var ASK_GUARD_MS = 1500;    // 허락 화면이 뜨고 이 시간 안의 누름은 무시(무심코 눌러 허락되지 않게)
+  // 리모컨의 확인(둘러싼 값: Enter·NumpadEnter·Select, keyCode 13·23·66). 방향·재생·볼륨 등은 확인이 아니다.
+  function isOk(e) {
+    var k = e.key || '', c = e.code || '', n = e.keyCode || 0;
+    return k === 'Enter' || k === 'Select' || k === 'OK' || c === 'Enter' || c === 'NumpadEnter' || c === 'Select' || n === 13 || n === 23 || n === 66;
   }
-  (function probeSetup() {
-    var ua = navigator.userAgent || '', and = /Android ([\d.]+)/.exec(ua), crk = /CrKey\/([\d.]+)/.exec(ua);
-    probe.dev = (crk && and) ? '안드로이드TV형 (CrKey ' + crk[1] + ', 안드로이드 ' + and[1] + ')' : crk ? '크롬캐스트 막대형 (CrKey ' + crk[1] + ')' : and ? '안드로이드 (CrKey 없음, ' + and[1] + ')' : '모름';
-    probe.dev += /\bTV\b/.test(ua) ? ', TV 표시 있음' : ', TV 표시 없음';
-    // 리모컨: keydown 을 window·document 에서 capture 로 듣는다(같은 눌림은 한 번만 적는다). 확인 버튼을 받아도 등록시키지 않는다.
-    var lastEv = null;
-    function onKey(e) {
-      if (e === lastEv) return; lastEv = e;
-      probe.keys.push((e.key || '?') + '/' + (e.code || '?') + '/' + (e.keyCode || 0));
-      if (probe.keys.length > 10) probe.keys.shift();
-      drawProbe();
-    }
-    window.addEventListener('keydown', onKey, true);
-    document.addEventListener('keydown', onKey, true);
-    // 페이지가 초점을 잃지 않게
-    document.body.tabIndex = -1;
-    function grab() { try { window.focus(); document.body.focus(); } catch (e) { /* 못 잡아도 된다 */ } }
-    grab(); window.addEventListener('blur', function () { setTimeout(grab, 0); }); setInterval(function () { grab(); drawProbe(); }, 2000);
-    // 저장: 켜질 때마다 네 군데에 켜진 횟수를 1씩 올린다. 켜지자마자 쓰고, 안 되면 "실패".
-    function fail(k) { return function () { probe.save[k] = '실패'; drawProbe(); }; }
-    try { var n = (parseInt(localStorage.getItem('boots') || '0', 10) || 0) + 1; localStorage.setItem('boots', String(n)); probe.save.local = localStorage.getItem('boots') === String(n) ? String(n) : '실패'; } catch (e) { probe.save.local = '실패'; }
-    try {
-      var cm = /(?:^|; )boots=(\d+)/.exec(document.cookie), cn = (cm ? parseInt(cm[1], 10) : 0) + 1;
-      document.cookie = 'boots=' + cn + '; max-age=31536000; path=/; SameSite=Lax';
-      var cm2 = /(?:^|; )boots=(\d+)/.exec(document.cookie); probe.save.cookie = (cm2 && parseInt(cm2[1], 10) === cn) ? String(cn) : '실패';
-    } catch (e) { probe.save.cookie = '실패'; }
-    try {
-      var rq = indexedDB.open('nuricast-probe', 1);
-      rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
-      rq.onerror = fail('db'); rq.onblocked = fail('db');
-      rq.onsuccess = function () {
-        var db = rq.result, tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), g = st.get('boots');
-        g.onsuccess = function () { var dn = ((g.result | 0) || 0) + 1; st.put(dn, 'boots'); tx.oncomplete = function () { probe.save.db = String(dn); drawProbe(); db.close(); }; };
-        tx.onerror = fail('db'); tx.onabort = fail('db');
-      };
-    } catch (e) { probe.save.db = '실패'; }
-    try {
-      var creq = location.origin + '/__nuricast_boots';
-      caches.open('nuricast-probe').then(function (c) {
-        return c.match(creq).then(function (r) { return r ? r.text() : '0'; }).then(function (tx) {
-          var kn = (parseInt(tx, 10) || 0) + 1;
-          return c.put(creq, new Response(String(kn))).then(function () { probe.save.cache = String(kn); drawProbe(); });
-        });
-      }).catch(fail('cache'));
-    } catch (e) { probe.save.cache = '실패'; }
-    setTimeout(function () { ['db', 'cache'].forEach(function (k) { if (probe.save[k] === '…') probe.save[k] = '실패'; }); drawProbe(); }, 4000);
-    drawProbe();
-  })();
-  function noteReq(type, req) { probe.req = type + ' (폰이 보낸 요청 표시: ' + ((req && req.senderId) ? '있음' : '없음') + ')'; drawProbe(); }
+  // 리모컨의 뒤로(Escape·GoBack·BrowserBack·Backspace, keyCode 27·4·8·166·461·10009)
+  function isBack(e) {
+    var k = e.key || '', c = e.code || '', n = e.keyCode || 0;
+    return k === 'Escape' || k === 'GoBack' || k === 'BrowserBack' || k === 'Backspace' || c === 'Escape' || c === 'BrowserBack' || c === 'GoBack' || n === 27 || n === 4 || n === 8 || n === 166 || n === 461 || n === 10009;
+  }
+  // 페이지가 초점을 잃으면 리모컨 버튼이 안 온다
+  document.body.tabIndex = -1;
+  function grab() { try { window.focus(); document.body.focus(); } catch (e) { /* 못 잡아도 된다 */ } }
+  grab(); window.addEventListener('blur', function () { setTimeout(grab, 0); }); setInterval(grab, 2000);
 
   // ── 컴퓨터에서 모양만 보기 ──
   var demo = query.get('demo');
@@ -208,27 +184,20 @@ body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
     document.getElementById('codeWho').textContent = phone ? t.codeWho.replace('{phone}', phone) : t.codeWhoNoName;
     show('code');
   }
-  function showKeyAsk(phone) {
-    document.getElementById('keyWho').textContent = phone ? t.codeWho.replace('{phone}', phone) : t.codeWhoNoName;
-    show('keyask');
+  function showAsk(phone) {
+    document.getElementById('askWho').textContent = phone ? t.askWho.replace('{phone}', phone) : t.askWhoNoName;
+    show('ask');
   }
-  function showReset(leftMs) {
-    document.getElementById('resetLeft').textContent = t.resetLeft.replace('{m}', String(Math.max(1, Math.ceil(leftMs / 60000))));
-    show('reset');
-  }
-  function showDone(code) {
-    var boxes = document.querySelectorAll('#doneDigits b');
-    for (var i = 0; i < boxes.length; i++) boxes[i].textContent = code ? code.charAt(i) : '';
-    if (code) document.body.setAttribute('data-first', '1'); else document.body.removeAttribute('data-first');
-    document.getElementById('doneSub').textContent = code ? t.doneFirst : t.doneSub;
-    show('done');
-  }
+  function showApproved() { document.getElementById('doneHead').textContent = t.approvedHead; document.getElementById('doneSub').textContent = t.approvedSub; show('done'); }
+  function showDone() { document.getElementById('doneHead').textContent = t.doneHead; document.getElementById('doneSub').textContent = t.doneSub; show('done'); }
+  function showDenied() { show('denied'); }
   if (demo) {
     if (demo === 'load') showLoading();
     else if (demo === 'code') showCode(query.get('code') || '4827', query.get('phone') || '');
-    else if (demo === 'keyask') showKeyAsk(query.get('phone') || '');
-    else if (demo === 'reset') showReset((parseInt(query.get('left') || '10', 10)) * 60000);
-    else if (demo === 'done') showDone(query.get('first') ? (query.get('code') || '4827') : '');
+    else if (demo === 'ask') showAsk(query.get('phone') || '');
+    else if (demo === 'approved') showApproved();
+    else if (demo === 'denied') showDenied();
+    else if (demo === 'done') showDone();
     else show(demo);
     return;
   }
@@ -291,7 +260,6 @@ body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
      'SET_PLAYBACK_RATE', 'EDIT_TRACKS_INFO', 'SKIP_AD'].forEach(function (type) {
       try {
         player.setMessageInterceptor(M.MessageType[type], function (req) {
-          noteReq(type, req);      // 60차 시험: 이 요청이 폰에서 온 것인지(보낸이가 있는지) 적어 둔다
           var cur = ownerNow();
           return (!cur || sentBy(req) === cur) ? req : refuse();
         });
@@ -305,15 +273,14 @@ body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
       if (e.endedReason === cast.framework.events.EndedReason.STOPPED) show('wait');
     });
 
-    // ── TV 등록 (58차: TV 가 번호를 기억한다) ──
-    // 번호가 없는 TV: 숫자 4자리를 보이고 폰이 맞게 적으면 그 숫자가 이 TV 의 번호가 되어 저장된다(폰이 적은 숫자라 폰은 번호를 안다).
-    // 번호가 있는 TV: 숫자를 절대 보이지 않는다. 두 번째 폰부터는 처음 등록한 번호를 적고, 맞는지는 이 페이지가 본다(폰에는 번호를 보내지 않는다).
-    // 영상이 나오는 동안에는 숫자·번호 화면을 띄우지 않고(영상이 끊기면 안 된다) 폰에는 "쓰는 중"이라고만 알린다.
-    // 1분 동안 안 적거나, 폰이 취소하거나 연결이 끊기면 화면을 지우고 (영상이 없으면) 이 페이지를 끈다.
+    // ── TV 등록 (61차: TV 리모컨으로 허락받기) ──
+    // 처음 쓰는 폰이 등록을 시작하면 TV 에 "이 폰을 허락할까요?"가 나오고, 리모컨의 확인을 누르면 허락, 뒤로를 누르면 거절이다.
+    // 허락은 오직 신뢰할 수 있는 리모컨 keydown 으로만 된다(폰의 캐스트 메시지로는 절대 안 된다). 리모컨이 없는 막대기만 숫자 4자리를 폰에 적는 예전 방식이다.
+    // 영상이 나오는 동안에는 허락 화면을 띄우지 않고(영상이 끊기면 안 된다) 폰에는 "쓰는 중"이라고만 알린다.
+    // 1분 동안 답이 없거나, 폰이 취소하거나 연결이 끊기면 화면을 지우고 (영상이 없으면) 이 페이지를 끈다.
     var NS = 'urn:x-cast:com.dalinsoft.nuricast';
-    var TEST_HOLD_MS = 55000;      // 60차 시험: 등록 화면이 뜬 지 이만큼 지난 뒤에 폰이 보내는 취소·끊김은 폰의 1분 제한이라고 보고 무시한다(시험 글을 볼 시간)
-    var REG_MS = 180000, IDLE_MS = 180000, FORGET_MS = 10 * 60000, LOCK_MINS = [1, 5, 15];
-    var reg = null, regTimer = 0, idleTimer = 0, resetTimer = 0, resetTick = 0;
+    var REG_MS = 60000, IDLE_MS = 60000;
+    var reg = null, regTimer = 0, idleTimer = 0;
     function tell(senderId, obj) { try { context.sendCustomMessage(NS, senderId, obj); } catch (e) { console.log('tell ' + e); } }
     function videoOn() {
       var scr = document.body.getAttribute('data-screen');
@@ -321,66 +288,15 @@ body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
     }
     function newCode() { var a = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(a); return ('000' + (a[0] % 10000)).slice(-4); }
 
-    // ── 저장 공간(저장이 안 되는 TV 여도 페이지가 떠 있는 동안은 메모리로 버틴다; 그때 보내기는 막지 않는다) ──
-    var mem = {};
-    function load(k) { try { var v = localStorage.getItem(k); if (v !== null) return v; } catch (e) { /* 못 읽어도 메모리 값으로 */ } return mem[k] === undefined ? '' : mem[k]; }
-    function save(k, v) { mem[k] = v; try { if (v === '' || v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* 못 적어도 보내기는 막지 않는다 */ } }
-    function getKey() { var k = load('key'); return /^\d{4}$/.test(k) ? k : ''; }
-    function readLock() { try { return JSON.parse(load('lock') || '{}') || {}; } catch (e) { return {}; } }
-    function lockLeftMs() { return Math.max(0, (readLock().until || 0) - Date.now()); }
-    function failOnce() {      // 번호를 한 번 틀렸다: 세 번째면 잠근다(1분 → 5분 → 15분 …). 새 숫자는 만들지 않는다.
-      var l = readLock(); l.fails = (l.fails || 0) + 1;
-      if (l.fails >= 3) { l.until = Date.now() + LOCK_MINS[Math.min(l.level || 0, LOCK_MINS.length - 1)] * 60000; l.level = (l.level || 0) + 1; l.fails = 0; }
-      save('lock', JSON.stringify(l)); return l;
-    }
-    function clearLock() { save('lock', ''); }
-
-    // ── 번호 새로 만들기 (번호를 잊었어요) ──
-    function resetAt() { var n = parseInt(load('resetAt') || '0', 10); return n > 0 ? n : 0; }
-    function resetPending() { return resetAt() > 0; }
-    function resetLeftMs() { return Math.max(0, resetAt() - Date.now()); }
-    function cancelReset() {
-      save('resetAt', ''); clearTimeout(resetTimer); clearInterval(resetTick); resetTimer = 0; resetTick = 0;
-      if (document.body.getAttribute('data-screen') === 'reset') { show('wait'); setTimeout(stopIfIdle, 300); }
-    }
-    function drawReset() { if (document.body.getAttribute('data-screen') === 'reset') showReset(resetLeftMs()); }
-    function armReset() {
-      clearTimeout(resetTimer); clearInterval(resetTick);
-      resetTimer = setTimeout(finishReset, Math.max(0, resetLeftMs()) + 50);
-      resetTick = setInterval(drawReset, 5000);
-    }
-    function finishReset() {    // 10분이 지났다: 번호를 지우고 새 숫자를 보인다(폰이 아직 연결돼 있으면 그 폰에 알린다)
-      clearTimeout(resetTimer); clearInterval(resetTick); resetTimer = 0; resetTick = 0;
-      save('resetAt', ''); save('key', ''); clearLock();
-      var w = reg && reg.forgot ? reg : null;
-      if (w && !videoOn()) {
-        reg = { sender: w.sender, phone: w.phone, key: false, code: newCode(), wrong: 0, round: 0 };
-        showCode(reg.code, reg.phone); armReg(); tell(w.sender, { t: 'shown' });
-      } else {
-        reg = null;
-        if (document.body.getAttribute('data-screen') === 'reset') { show('wait'); setTimeout(stopIfIdle, 300); }
-      }
-      publishState();
-    }
-    function startReset(who, phone) {
-      if (!resetPending()) save('resetAt', String(Date.now() + FORGET_MS));
-      clearTimeout(regTimer); regTimer = 0;
-      reg = { sender: who, phone: phone, key: true, forgot: true };
-      armReset();
-      if (!videoOn()) showReset(resetLeftMs());
-      tell(who, { t: 'resetting', left: Math.ceil(resetLeftMs() / 1000) });
-      publishState();
-    }
-
     function endReg(back) {
       clearTimeout(regTimer); regTimer = 0;
       var was = reg; reg = null;
       var scr = document.body.getAttribute('data-screen');
-      if (was && back !== false && (scr === 'code' || scr === 'keyask')) show('wait');
+      if (was && back !== false && (scr === 'code' || scr === 'ask')) show('wait');
       publishState();
       return was;
     }
-    function stopIfIdle() { if (!videoOn() && !reg && !resetPending()) { try { context.stop(); } catch (e) { console.log('stop ' + e); } } }
+    function stopIfIdle() { if (!videoOn() && !reg) { try { context.stop(); } catch (e) { console.log('stop ' + e); } } }
     function armReg() {
       clearTimeout(regTimer);
       regTimer = setTimeout(function () { var w = endReg(); if (w) { tell(w.sender, { t: 'timeout' }); setTimeout(stopIfIdle, 600); } }, REG_MS);
@@ -392,15 +308,43 @@ body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
         localStorage.setItem('phones', JSON.stringify(list.slice(-50)));
       } catch (e) { /* 기억은 덤이다: 못 적어도 보내는 것은 막지 않는다 */ }
     }
-    function registered(who, phone, firstCode) {
-      endReg(false); remember(phone); showDone(firstCode); tell(who, { t: 'ok' });
-      setTimeout(function () { if (document.body.getAttribute('data-screen') === 'done') show('wait'); }, firstCode ? 12000 : 3500);
+    function registered(who, phone, approved) {
+      endReg(false); remember(phone);
+      if (approved) showApproved(); else showDone();
+      tell(who, { t: 'ok' });
+      setTimeout(function () { if (document.body.getAttribute('data-screen') === 'done') show('wait'); }, 3500);
     }
+    // 허락하거나 거절한다(허락 화면에서 리모컨으로만 부른다)
+    function answer(allowed) {
+      var w = reg;
+      if (!w || w.mode !== 'ask') return;
+      if (allowed) { registered(w.sender, w.phone, true); return; }
+      endReg(false);
+      showDenied();
+      tell(w.sender, w.v >= 2 ? { t: 'denied' } : { t: 'fail' });       // 새 앱은 "거절", 옛 앱은 "실패"로 알아듣는다
+      setTimeout(function () { if (document.body.getAttribute('data-screen') === 'denied') show('wait'); stopIfIdle(); }, 3000);
+    }
+    var lastKeyEv = null;
+    function onKey(e) {
+      if (e === lastKeyEv) return; lastKeyEv = e;             // window 와 document 에서 같은 눌림이 두 번 오지 않게
+      var w = reg;
+      if (!w || w.mode !== 'ask') return;                      // 허락 화면이 아니면 아무것도 하지 않는다
+      if (!e.isTrusted || e.repeat) return;                    // 코드가 만든 누름, 누르고 있어서 반복된 누름은 무시
+      if (isBack(e)) { e.preventDefault(); answer(false); return; }
+      if (Date.now() - w.at < ASK_GUARD_MS) return;            // 화면이 뜨고 1.5초 안의 누름은 무시
+      if (isOk(e)) { e.preventDefault(); answer(true); }
+    }
+    window.addEventListener('keydown', onKey, true);
+    document.addEventListener('keydown', onKey, true);
+    // 뒤로를 누르면 페이지가 그냥 꺼지는 TV: 허락을 기다리던 폰에는 거절로 알린다(알릴 수 있으면)
+    function closingNow() { var w = reg; if (w && w.mode === 'ask') tell(w.sender, w.v >= 2 ? { t: 'denied' } : { t: 'fail' }); }
+    window.addEventListener('pagehide', closingNow);
+    try { context.addEventListener(cast.framework.system.EventType.SHUTDOWN, closingNow); } catch (e) { /* 이 구글 라이브러리에 없으면 건너뛴다 */ }
 
     // ── 폰이 보는 상태 글: 연결하지 않고 기기 정보만 읽어도 누가 쓰는 중인지 안다(폰의 이름표·개인 정보는 넣지 않는다) ──
     var lastState = '';
     function publishState() {
-      var st = reg && !reg.forgot ? 'reg' : (videoOn() ? 'play' : 'wait');
+      var st = reg ? 'reg' : (videoOn() ? 'play' : 'wait');
       if (st === lastState) return; lastState = st;
       try { context.setApplicationState('NuriCast · ' + st); } catch (e) { console.log('state ' + e); }
     }
@@ -411,79 +355,41 @@ body[data-screen="code"] #probe,body[data-screen="keyask"] #probe{display:block}
       var m = ev.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
       if (!m) return;
       var who = ev.senderId;
-      if (m.t === 'have') {       // 등록한 폰이 자기가 아는 번호를 알려 준다 (답은 없다: 맞고 틀림을 알려 주지 않는다)
-        var hk = String(m.key || '');
-        if (!/^\d{4}$/.test(hk)) return;
-        if (!getKey()) { if (!reg) save('key', hk); }          // TV 가 번호를 잊었으면 다시 넣는다(이미 있으면 바꾸지 않는다)
-        else if (getKey() === hk && resetPending()) cancelReset();   // 등록한 폰이 나타났다: "번호 새로 만들기"는 없던 일
-        return;
-      }
       if (m.t === 'start') {
         if (videoOn()) { tell(who, { t: 'busy' }); return; }
-        var phone = String(m.phone || '').slice(0, 40);
-        if (getKey()) {
-          var left = lockLeftMs();
-          if (left > 0) { tell(who, { t: 'locked', left: Math.ceil(left / 1000) }); setTimeout(stopIfIdle, 600); return; }
-          endReg(false);
-          reg = { sender: who, phone: phone, key: true, wrong: 0, at: Date.now() };
-          showKeyAsk(phone); armReg(); publishState(); tell(who, { t: 'shown', key: true });
-          return;
-        }
+        if (reg && reg.sender !== who) { tell(who, { t: 'busy' }); return; }        // 다른 폰이 허락받는 중이면 끼어들지 못한다(화면의 폰 이름이 바뀌지 않게)
+        var phone = String(m.phone || '').slice(0, 40), v = parseInt(m.v || '0', 10) || 0;
         endReg(false);
-        reg = { sender: who, phone: phone, key: false, code: newCode(), wrong: 0, round: 0, at: Date.now() };
-        showCode(reg.code, reg.phone); armReg(); publishState(); tell(who, { t: 'shown' });
+        if (STICK) {         // 리모컨이 없는 막대: 예전처럼 숫자를 보이고 폰에 적게 한다
+          reg = { sender: who, phone: phone, mode: 'code', v: v, code: newCode(), wrong: 0, round: 0 };
+          showCode(reg.code, reg.phone); armReg(); publishState(); tell(who, { t: 'shown' });
+          return;
+        }
+        reg = { sender: who, phone: phone, mode: 'ask', v: v, at: Date.now() };
+        showAsk(phone); armReg(); publishState(); tell(who, { t: 'shown', ask: true });
       } else if (m.t === 'try') {
-        if (!reg || reg.sender !== who || reg.forgot) return;
-        if (reg.key) {
-          if (lockLeftMs() > 0) { var lk = endReg(); tell(who, { t: 'locked', left: Math.ceil(lockLeftMs() / 1000) }); setTimeout(stopIfIdle, 600); return; }
-          if (String(m.code) === getKey()) {
-            var ph = reg.phone; clearLock(); if (resetPending()) cancelReset();
-            registered(who, ph, ''); return;
-          }
-          var l = failOnce();
-          if (lockLeftMs() > 0) { endReg(); tell(who, { t: 'locked', left: Math.ceil(lockLeftMs() / 1000) }); setTimeout(stopIfIdle, 600); return; }
-          tell(who, { t: 'wrong', left: 3 - (l.fails || 0) });
-          return;
-        }
-        if (String(m.code) === reg.code) {
-          var ph2 = reg.phone, made = reg.code; save('key', made); clearLock();
-          registered(who, ph2, made);
-          return;
-        }
+        // 숫자로 등록되는 것은 리모컨이 없는 막대에서 숫자를 보인 동안뿐이다. 그 밖에는(안드로이드TV·구글TV 포함) 폰이 무엇을 보내도 등록되지 않는다.
+        if (!reg || reg.sender !== who || reg.mode !== 'code') return;
+        if (String(m.code) === reg.code) { registered(who, reg.phone, false); return; }
         reg.wrong++;
         if (reg.wrong < 3) { tell(who, { t: 'wrong', left: 3 - reg.wrong }); return; }
         if (reg.round === 0) { reg.round = 1; reg.wrong = 0; reg.code = newCode(); showCode(reg.code, reg.phone); armReg(); tell(who, { t: 'newcode' }); return; }
         var w = endReg(); tell(w.sender, { t: 'fail' }); setTimeout(stopIfIdle, 600);
-      } else if (m.t === 'forgot') {
-        if (!getKey()) return;
-        if (lockLeftMs() > 0) { tell(who, { t: 'locked', left: Math.ceil(lockLeftMs() / 1000) }); return; }
-        if (!reg || reg.sender !== who) { if (videoOn()) { tell(who, { t: 'busy' }); return; } }
-        startReset(who, reg && reg.sender === who ? reg.phone : '');
       } else if (m.t === 'cancel') {
-        if (reg && reg.sender === who) {
-          if (reg.forgot) { reg = null; publishState(); return; }     // 번호 새로 만들기는 폰이 창을 닫아도 계속 센다
-          if (Date.now() - (reg.at || 0) >= TEST_HOLD_MS) { reg.held = true; return; }   // 60차 시험: 폰의 1분 제한이 보낸 취소는 무시하고 등록 화면을 3분 동안 둔다
-          endReg(); setTimeout(stopIfIdle, 300);
-        }
+        if (reg && reg.sender === who) { endReg(); setTimeout(stopIfIdle, 300); }
       }
     });
     context.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, function (ev) {
-      if (reg && reg.sender === ev.senderId) {
-        if (reg.forgot) { reg = null; publishState(); return; }       // 폰 연결이 끊겨도 TV 는 계속 센다
-        if (reg.held || Date.now() - (reg.at || 0) >= TEST_HOLD_MS) { reg.held = true; return; }   // 60차 시험: 위와 같다
-        endReg(); setTimeout(stopIfIdle, 300);
-      }
+      if (reg && reg.sender === ev.senderId) { endReg(); setTimeout(stopIfIdle, 300); }
     });
-    // 영상이 1분 동안 없으면 이 페이지는 스스로 꺼진다(영상이 나오는 동안, 등록 중, 번호 새로 만드는 중에는 절대 끄지 않는다).
+    // 영상이 1분 동안 없으면 이 페이지는 스스로 꺼진다(영상이 나오는 동안, 등록 중에는 절대 끄지 않는다).
     function armIdle() {
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(function () { if (videoOn() || reg || resetPending()) armIdle(); else stopIfIdle(); }, IDLE_MS);
+      idleTimer = setTimeout(function () { if (videoOn() || reg) armIdle(); else stopIfIdle(); }, IDLE_MS);
     }
     video.addEventListener('playing', function () { clearTimeout(idleTimer); });
     ['wait', 'error'].forEach(function (name) { new MutationObserver(function () { if (document.body.getAttribute('data-screen') === name) armIdle(); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] }); });
     armIdle();
-    // 페이지를 껐다 켰는데 "번호 새로 만들기"가 진행 중이었다면 이어서 센다(10분이 이미 지났으면 번호를 지운다).
-    if (resetPending()) { if (resetLeftMs() <= 0) finishReset(); else { armReset(); showReset(resetLeftMs()); } }
 
     var options = new cast.framework.CastReceiverOptions();
     options.customNamespaces = {};
